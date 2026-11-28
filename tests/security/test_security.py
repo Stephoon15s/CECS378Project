@@ -100,3 +100,15 @@ def test_g06_no_unused_pii(client):
     form = client.get("/profile").data
     assert b"date_of_birth" not in form
     assert b"government_id" not in form
+
+# UNANNOUNCED FLAW: XSS
+def test_g07_club_description_stored_xss(client):
+    login(client, "officer1")
+    payload = "<script>alert('Stored XSS')</script>"
+    post(client, "/clubs/1", "/clubs/1/description", {"description": payload})
+    response = client.get("/clubs/1")
+    html = response.get_data(as_text=True)
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html
+    assert "Stored XSS" in html
+    
