@@ -81,7 +81,7 @@ def create_app(test_config=None):
         rows = get_db().execute("SELECT * FROM clubs ORDER BY name").fetchall()
         return render_template("clubs.html", clubs=rows)
 
-    # FIXME: INJECTION FLAW HERE: 
+    # FIXME: INJECTION FLAW HERE: FIXED
     @app.get("/clubs/search")
     def search_clubs():
         q = request.args.get("q", "")
