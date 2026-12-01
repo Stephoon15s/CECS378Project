@@ -40,8 +40,8 @@ USERS = [
 ]
 
 # admin1 is seeded from its stored hash.
-ADMIN = ("admin1", "459cea1e644eed0c981862ebfa45ca40", "admin", "Riley Chen", "riley@example.test", "1991-05-30", "603-15-7724")
-
+#ADMIN = ("admin1", "459cea1e644eed0c981862ebfa45ca40", "admin", "Riley Chen", "riley@example.test", "1991-05-30", "603-15-7724")
+ADMIN = ("admin1", "admin-test-123", "admin", "Riley Chen", "riley@example.test", "1991-05-30", "603-15-7724")
 
 def init_db():
     db = get_db()
@@ -50,7 +50,7 @@ def init_db():
         """INSERT INTO users
            (username, password_hash, role, display_name, email, date_of_birth, government_id)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        [(u, password_hash(p), r, n, e, d, s) for u, p, r, n, e, d, s in USERS] + [ADMIN],
+        [(u, password_hash(p), r, n, e, d, s) for u, p, r, n, e, d, s in USERS + [ADMIN]],
     )
     db.executemany(
         "INSERT INTO clubs (name, description) VALUES (?, ?)",

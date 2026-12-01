@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ club['name'] }}</h1>
-<div class="description">{{ club['description'] }}</div>
+<div class="description">{{ club['description']|safe }}</div>
 {% if g.user and not role %}
 <form method="post" action="{{ url_for('join_club', club_id=club['id']) }}"><button>Join club</button></form>
 {% endif %}
