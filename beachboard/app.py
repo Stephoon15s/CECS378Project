@@ -4,6 +4,8 @@ import csv
 import io
 import os
 from pathlib import Path
+#imported for File handling FLAW
+from werkzeug.utils import secure_filename 
 
 from flask import (
     Flask,
@@ -142,7 +144,7 @@ def create_app(test_config=None):
             (club_id,),
         ).fetchall()
         return jsonify([dict(row) for row in rows])
-
+    # File handling Flaw starts HERE
     @app.post("/clubs/<int:club_id>/upload")
     @login_required
     def upload(club_id):
@@ -151,7 +153,10 @@ def create_app(test_config=None):
         uploaded = request.files.get("document")
         if uploaded is None or not uploaded.filename:
             abort(400)
-        uploaded.save(os.path.join(app.config["UPLOAD_FOLDER"], uploaded.filename))
+        safe_name = secure_filename(uploaded.filename)
+        if not safe_name:
+            abort(400)
+        uploaded.save(os.path.join(app.config["UPLOAD_FOLDER"], safe_name))
         get_db().execute(
             "INSERT INTO documents (club_id, stored_name, uploaded_by) VALUES (?, ?, ?)",
             (club_id, uploaded.filename, g.user["id"]),
@@ -164,8 +169,16 @@ def create_app(test_config=None):
     @login_required
     def document():
         name = request.args.get("name", "")
-        return send_file(os.path.join(app.config["UPLOAD_FOLDER"], name))
-
+        row = get_db().execute("SELECT club_id FROM documents WHERE stored_name = ?", (name,)).fetchone()      
+        if row is None:
+            abort(400)
+        if g.user["role"] != "admin" and club_role(row["club_id"]) is None:
+            abort(403)
+        safe_name = secure_filename(name)
+        if not safe_name:
+            abort(400)
+        return send_file(os.path.join(app.config["UPLOAD_FOLDER"], safe_name))
+    # File handling Flaw finishes HERE
     @app.route("/profile", methods=("GET", "POST"))
     @login_required
     def profile():
