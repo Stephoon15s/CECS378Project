@@ -7,7 +7,7 @@
 </form>
 <div class="grid">
 {% for club in clubs %}
-  <article class="card"><h2><a href="{{ url_for('club_detail', club_id=club['id']) }}">{{ club['name'] }}</a></h2><p>{{ club['description']|safe }}</p></article>
+  <article class="card"><h2><a href="{{ url_for('club_detail', club_id=club['id']) }}">{{ club['name'] }}</a></h2><p>{{ club['description'] }}</p></article>
 {% else %}
   <p>No clubs matched.</p>
 {% endfor %}
