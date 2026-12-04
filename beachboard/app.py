@@ -3,6 +3,7 @@
 import csv
 import io
 import os
+import secrets
 from pathlib import Path
 #imported for File handling FLAW
 from werkzeug.utils import secure_filename 
@@ -46,6 +47,22 @@ def create_app(test_config=None):
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     app.teardown_appcontext(close_db)
     app.before_request(load_user)
+
+    #Unannounced flaw fixed (Samyak)
+    def csrf_token():
+        if "csrf_token" not in session:
+            session["csrf_token"] = secrets.token_hex(32)
+        return session["csrf_token"]
+
+    app.jinja_env.globals["csrf_token"] = csrf_token
+
+    @app.before_request
+    def check_csrf():
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            sent = request.form.get("csrf_token", "")
+            expected = session.get("csrf_token", "")
+            if not expected or not secrets.compare_digest(sent, expected):
+                abort(400)
 
     def club_role(club_id):
         if g.user is None:
@@ -137,8 +154,9 @@ def create_app(test_config=None):
         # so only admins and members of this club (including its officers) may read it.
         if g.user["role"] != "admin" and club_role(club_id) is None:
            abort(403)
+        #Data Minimization flaw fixed for G6
         rows = get_db().execute(
-            """SELECT u.id, u.display_name, u.email, u.date_of_birth, m.club_role
+            """SELECT u.id, u.display_name, u.email, m.club_role
                FROM memberships m JOIN users u ON u.id = m.user_id
                WHERE m.club_id = ? ORDER BY u.display_name""",
             (club_id,),
@@ -183,16 +201,10 @@ def create_app(test_config=None):
     @login_required
     def profile():
         if request.method == "POST":
+            #Data Minimization flaw fixed for G6
             get_db().execute(
-                """UPDATE users SET display_name = ?, email = ?, date_of_birth = ?,
-                   government_id = ? WHERE id = ?""",
-                (
-                    request.form["display_name"],
-                    request.form["email"],
-                    request.form.get("date_of_birth", ""),
-                    request.form.get("government_id", ""),
-                    g.user["id"],
-                ),
+                "UPDATE users SET display_name = ?, email = ? WHERE id = ?",
+                (request.form["display_name"], request.form["email"], g.user["id"]),
             )
             get_db().commit()
             flash("Profile updated.")
@@ -205,10 +217,11 @@ def create_app(test_config=None):
         rows = get_db().execute("SELECT id, username, role, display_name FROM users").fetchall()
         return render_template("admin_users.html", rows=rows)
 
-    @app.get("/admin/users/<int:user_id>/role")
+    #Unannounced flaw fixed (Samyak)
+    @app.post("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
-        new_role = request.args.get("role", "")
+        new_role = request.form.get("role", "")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
         get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
@@ -219,8 +232,9 @@ def create_app(test_config=None):
     @app.get("/admin/export")
     @require_role("admin")
     def admin_export():
+        #Data Minimization flaw fixed for G6
         rows = get_db().execute(
-            "SELECT username, role, display_name, email, date_of_birth, government_id FROM users"
+            "SELECT username, role, display_name, email FROM users"
         ).fetchall()
         output = io.StringIO()
         writer = csv.writer(output)

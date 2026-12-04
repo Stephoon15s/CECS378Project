@@ -3,15 +3,15 @@
 <h1>{{ club['name'] }}</h1>
 <div class="description">{{ club['description']|safe }}</div>
 {% if g.user and not role %}
-<form method="post" action="{{ url_for('join_club', club_id=club['id']) }}"><button>Join club</button></form>
+<form method="post" action="{{ url_for('join_club', club_id=club['id']) }}">{# Unannounced flaw fixed (Samyak) #}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Join club</button></form>
 {% endif %}
 {% if g.user and (g.user['role'] == 'admin' or role == 'officer') %}
 <h2>Officer tools</h2>
-<form method="post" action="{{ url_for('edit_description', club_id=club['id']) }}" class="card">
+<form method="post" action="{{ url_for('edit_description', club_id=club['id']) }}" class="card">{# Unannounced flaw fixed (Samyak) #}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Club description <textarea name="description" rows="4">{{ club['description'] }}</textarea></label>
   <button>Save description</button>
 </form>
-<form method="post" enctype="multipart/form-data" action="{{ url_for('upload', club_id=club['id']) }}" class="card">
+<form method="post" enctype="multipart/form-data" action="{{ url_for('upload', club_id=club['id']) }}" class="card">{# Unannounced flaw fixed (Samyak) #}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Document <input type="file" name="document" required></label>
   <button>Upload</button>
 </form>

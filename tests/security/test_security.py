@@ -111,4 +111,43 @@ def test_g07_club_description_stored_xss(client):
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
     assert "Stored XSS" in html
+
+#UNANNOUNCED FLAW: CSRF
+def role_of(app, username):
+    with sqlite3.connect(app.config["DATABASE"]) as con:
+        return con.execute("SELECT role FROM users WHERE username = ?", (username,)).fetchone()[0]
+
+
+def student1_id(app):
+    with sqlite3.connect(app.config["DATABASE"]) as con:
+        return con.execute("SELECT id FROM users WHERE username = 'student1'").fetchone()[0]
+
+
+def test_u02_role_change_not_possible_by_get(client):
+    login(client, "admin1")
+    uid = student1_id(client.application)
+    client.get(f"/admin/users/{uid}/role", query_string={"role": "admin"})
+    assert role_of(client.application, "student1") == "student", "GET changed a role"
+
+
+def test_u02_role_change_requires_csrf_token(client):
+    login(client, "admin1")
+    client.get("/admin/users")  # session now holds a token, but the attacker's request omits it
+    uid = student1_id(client.application)
+    response = client.post(f"/admin/users/{uid}/role", data={"role": "admin"})
+    assert response.status_code == 400
+    assert role_of(client.application, "student1") == "student"
+
+
+def test_u02_admin_can_still_change_role_with_token(client):
+    login(client, "admin1")
+    uid = student1_id(client.application)
+    post(client, "/admin/users", f"/admin/users/{uid}/role", {"role": "officer"})
+    assert role_of(client.application, "student1") == "officer"
+
+
+def test_u02_all_post_forms_without_token_rejected(client):
+    login(client, "officer1")
+    assert client.post("/clubs/1/description", data={"description": "x"}).status_code == 400
+    assert client.post("/profile", data={"display_name": "x", "email": "x@example.test"}).status_code == 400
     

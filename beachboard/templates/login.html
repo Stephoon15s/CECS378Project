@@ -2,7 +2,7 @@
 {% block title %}Sign in - BeachBoard Lite{% endblock %}
 {% block content %}
 <h1>Sign in</h1>
-<form method="post" class="card">
+<form method="post" class="card">{# Unannounced flaw fixed (Samyak) #}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Username <input name="username" required></label>
   <label>Password <input name="password" type="password" required></label>
   <button>Sign in</button>
